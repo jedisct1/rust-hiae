@@ -36,6 +36,11 @@ impl Block for Aesni {
     }
 
     #[inline(always)]
+    fn rotl40(self) -> Self {
+        Self(unsafe { _mm_or_si128(_mm_slli_si128::<5>(self.0), _mm_srli_si128::<11>(self.0)) })
+    }
+
+    #[inline(always)]
     fn xaesl(x: Self, y: Self) -> Self {
         Self(unsafe { _mm_aesenc_si128(_mm_xor_si128(x.0, y.0), _mm_setzero_si128()) })
     }

@@ -100,6 +100,13 @@ impl Block for Soft {
     }
 
     #[inline]
+    fn rotl40(self) -> Self {
+        let mut out = self.0;
+        out.rotate_right(5);
+        Self(out)
+    }
+
+    #[inline]
     fn xaesl(x: Self, y: Self) -> Self {
         Self(aesl(&x.xor(y).0))
     }

@@ -36,6 +36,11 @@ impl Block for Neon {
         Self(unsafe { vandq_u8(self.0, other.0) })
     }
 
+    #[inline(always)]
+    fn rotl40(self) -> Self {
+        Self(unsafe { vextq_u8::<11>(self.0, self.0) })
+    }
+
     /// `vaeseq_u8` XORs the key operand before SubBytes/ShiftRows, so the
     /// input XOR is free here.
     #[inline(always)]

@@ -102,6 +102,10 @@ pub trait Block: Copy {
     fn xor(self, other: Self) -> Self;
     fn and(self, other: Self) -> Self;
 
+    /// The block read as a little-endian 128-bit integer, rotated left by
+    /// 40 bits: output byte i is input byte (i - 5) mod 16.
+    fn rotl40(self) -> Self;
+
     /// AESL(x ^ y), where AESL is one keyless AES round:
     /// MixColumns(ShiftRows(SubBytes(x ^ y))).
     fn xaesl(x: Self, y: Self) -> Self;
@@ -184,7 +188,7 @@ fn update_offset<B: Block, const O: usize>(s: &mut [B; 16], m: B) {
 #[inline(always)]
 fn enc_offset<B: Block, const O: usize>(s: &mut [B; 16], m: B) -> B {
     let t = B::aesl_xor(s[O % 16], s[(O + 1) % 16], m);
-    let c = t.xor(s[(O + 9) % 16]);
+    let c = t.xor(s[(O + 9) % 16].rotl40());
     s[O % 16] = B::aeslx(s[(O + 13) % 16], t);
     s[(O + 3) % 16] = s[(O + 3) % 16].xor(m);
     s[(O + 13) % 16] = s[(O + 13) % 16].xor(m);
@@ -195,7 +199,7 @@ fn enc_offset<B: Block, const O: usize>(s: &mut [B; 16], m: B) -> B {
 #[inline(always)]
 fn dec_offset<B: Block, const O: usize>(s: &mut [B; 16], c: B) -> B {
     let t = B::xaesl_dec(s[O % 16], s[(O + 1) % 16]);
-    let m0 = s[(O + 9) % 16].xor(c);
+    let m0 = s[(O + 9) % 16].rotl40().xor(c);
     s[O % 16] = B::aeslx_dec(s[(O + 13) % 16], m0);
     let m = m0.xor(t);
     s[(O + 3) % 16] = s[(O + 3) % 16].xor(m);
@@ -209,7 +213,7 @@ fn dec_offset<B: Block, const O: usize>(s: &mut [B; 16], c: B) -> B {
 #[inline(always)]
 fn dec_partial_offset<B: Block, const O: usize>(s: &mut [B; 16], c: B, mask: B) -> B {
     let t = B::xaesl_dec(s[O % 16], s[(O + 1) % 16]);
-    let m = t.xor(c).xor(s[(O + 9) % 16]).and(mask);
+    let m = t.xor(c).xor(s[(O + 9) % 16].rotl40()).and(mask);
     s[O % 16] = B::aeslx_dec(s[(O + 13) % 16], t.xor(m));
     s[(O + 3) % 16] = s[(O + 3) % 16].xor(m);
     s[(O + 13) % 16] = s[(O + 13) % 16].xor(m);
